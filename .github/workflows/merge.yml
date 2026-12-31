@@ -15,25 +15,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Merge docx files
+      - name: Install tools and merge
         run: |
-          pip install docxcompose
-          python -c "
-          import glob
-          from docxcompose.composer import Composer
-          from docx import Document
-
-          files = sorted([f for f in glob.glob('*.docx') if f != 'All_Sessions.docx'])
-          master = Document(files[0])
-          composer = Composer(master)
-          for f in files[1:]:
-              composer.append(Document(f))
-          composer.save('All_Sessions.docx')
-          "
-      - name: Save merged file to repo
+          pip install setuptools python-docx docxcompose
+          python -c "import glob; from docxcompose.composer import Composer; from docx import Document; files = sorted([f for f in glob.glob('*.docx') if f != 'All_Sessions.docx']); print('Found:', files); master = Document(files[0]); composer = Composer(master); [composer.append(Document(f)) for f in files[1:]]; composer.save('All_Sessions.docx')"
+      - name: Save merged file
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add All_Sessions.docx
           git commit -m "Merge all session docs" || exit 0
+          git push
+ocs" || exit 0
           git push
