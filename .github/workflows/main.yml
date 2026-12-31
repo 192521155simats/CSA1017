@@ -18,11 +18,32 @@ jobs:
       - name: Install tools and merge
         run: |
           pip install setuptools python-docx==0.8.11 docxcompose
-          python -c "import glob; from docxcompose.composer import Composer; from docx import Document; files = sorted([f for f in glob.glob('*.docx') if f != 'All_Sessions.docx']); print('Found:', files); master = Document(files[0]); composer = Composer(master); [composer.append(Document(f)) for f in files[1:]]; composer.save('All_Sessions.docx')"
+          python -c "
+          import glob
+          from docxcompose.composer import Composer
+          from docx import Document
+
+          files = sorted([f for f in glob.glob('*.docx') if f != 'All_Sessions.docx'])
+          valid_docs = []
+          for f in files:
+              try:
+                  valid_docs.append((f, Document(f)))
+                  print('Loaded:', f)
+              except Exception as e:
+                  print('Skipping broken file:', f, e)
+
+          master = valid_docs[0][1]
+          composer = Composer(master)
+          for name, doc in valid_docs[1:]:
+              composer.append(doc)
+          composer.save('All_Sessions.docx')
+          "
       - name: Save merged file
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add All_Sessions.docx
           git commit -m "Merge all session docs" || exit 0
+          git push
+ all session docs" || exit 0
           git push
