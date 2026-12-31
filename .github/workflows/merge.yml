@@ -12,13 +12,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install tools and merge
+      - name: Install Pandoc and merge docx files
         run: |
-          pip install setuptools python-docx docxcompose
-          python -c "import glob; from docxcompose.composer import Composer; from docx import Document; files = sorted([f for f in glob.glob('*.docx') if f != 'All_Sessions.docx']); print('Found:', files); master = Document(files[0]); composer = Composer(master); [composer.append(Document(f)) for f in files[1:]]; composer.save('All_Sessions.docx')"
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          rm -f All_Sessions.docx
+          pandoc *.docx -o All_Sessions.docx
       - name: Save merged file
         run: |
           git config user.name "github-actions[bot]"
@@ -26,5 +25,6 @@ jobs:
           git add All_Sessions.docx
           git commit -m "Merge all session docs" || exit 0
           git push
+
 ocs" || exit 0
           git push
